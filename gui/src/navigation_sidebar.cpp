@@ -52,17 +52,15 @@ NavigationSidebar::NavigationSidebar(QWidget* parent)
     group_->setExclusive(true);
 
     add_section(
-        0, QStringLiteral("⌂"), QStringLiteral("Рабочий стол"));
+        0, QStringLiteral("▣"), QStringLiteral("Организация"));
     add_section(
-        1, QStringLiteral("▣"), QStringLiteral("Организация"));
+        1, QStringLiteral("☷"), QStringLiteral("Справочники"));
     add_section(
-        2, QStringLiteral("☷"), QStringLiteral("Справочники"));
+        2, QStringLiteral("♙"), QStringLiteral("Сотрудники"));
     add_section(
-        3, QStringLiteral("♙"), QStringLiteral("Сотрудники"));
+        3, QStringLiteral("▦"), QStringLiteral("Табель"));
     add_section(
-        4, QStringLiteral("▦"), QStringLiteral("Табель"));
-    add_section(
-        5, QStringLiteral("▤"), QStringLiteral("Расчёт"));
+        4, QStringLiteral("▤"), QStringLiteral("Расчёт"));
     menu_layout_->addStretch();
     layout->addWidget(menu, 1);
 

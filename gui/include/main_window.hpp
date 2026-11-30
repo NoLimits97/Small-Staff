@@ -29,12 +29,25 @@ class TimesheetTableModel;
 class WorkspaceTabs;
 
 enum class SectionId : int {
-    Dashboard = 0,
-    Organization,
+    Organization = 0,
     References,
     Employees,
     Timesheet,
     Calculation
+};
+
+/*
+ * Общий набор виджетов для справочника: таблица, кнопки и страница.
+ * Используется, чтобы подразделения, виды занятости и виды отсутствий
+ * не дублировали разметку и код включения/выключения.
+ */
+struct ReferenceWidgets {
+    QWidget* page = nullptr;
+    QTableWidget* table = nullptr;
+    QPushButton* add_button = nullptr;
+    QPushButton* edit_button = nullptr;
+    QPushButton* remove_button = nullptr;
+    QPushButton* refresh_button = nullptr;
 };
 
 class MainWindow : public QMainWindow {
@@ -54,7 +67,6 @@ private:
     void reload_organizations(std::optional<int64_t> selected_id = std::nullopt);
     void clear_database_view();
 
-    QWidget* create_dashboard_page();
     QWidget* create_organization_page();
     QWidget* create_organization_details_page();
     QWidget* create_database_settings_page();
@@ -69,10 +81,22 @@ private:
 
     void open_section(SectionId section);
     void update_navigation_state();
-    void refresh_dashboard();
     void refresh_organization_status();
 
     void update_reference_access();
+    void set_reference_enabled(const ReferenceWidgets& widgets, bool enabled);
+    void refresh_departments();
+    void add_department();
+    void edit_department();
+    void remove_department();
+    void refresh_employment_kinds();
+    void add_employment_kind();
+    void edit_employment_kind();
+    void remove_employment_kind();
+    void refresh_absence_kinds();
+    void add_absence_kind();
+    void edit_absence_kind();
+    void remove_absence_kind();
     void refresh_positions();
     void refresh_work_schedules();
     void add_position();
@@ -81,6 +105,10 @@ private:
     void add_work_schedule();
     void edit_work_schedule();
     void remove_work_schedule();
+    void refresh_schedule_templates();
+    void add_schedule_template();
+    void edit_schedule_template();
+    void remove_schedule_template();
 
     void update_employee_access();
     void refresh_employees();
@@ -92,6 +120,7 @@ private:
     void update_timesheet_access();
     void refresh_timesheet();
     bool save_timesheet();
+    void fill_timesheet_by_schedule();
     void configure_timesheet_columns();
 
     void update_calculation_access();
@@ -111,15 +140,11 @@ private:
     NavigationSidebar* sidebar_ = nullptr;
     WorkspaceTabs* workspace_tabs_ = nullptr;
 
-    QWidget* dashboard_page_ = nullptr;
     QWidget* organization_page_ = nullptr;
     QWidget* references_page_ = nullptr;
     QWidget* employees_page_ = nullptr;
     QWidget* timesheet_page_ = nullptr;
     QWidget* calculation_page_ = nullptr;
-
-    QLabel* dashboard_database_label_ = nullptr;
-    QLabel* dashboard_organization_label_ = nullptr;
 
     QLabel* organization_status_label_ = nullptr;
     QLabel* database_path_label_ = nullptr;
@@ -131,8 +156,12 @@ private:
     QPushButton* save_organization_button_ = nullptr;
 
     QLabel* references_status_label_ = nullptr;
+    ReferenceWidgets departments_;
+    ReferenceWidgets employment_kinds_;
+    ReferenceWidgets absence_kinds_;
     QTableWidget* positions_table_ = nullptr;
     QTableWidget* work_schedules_table_ = nullptr;
+    ReferenceWidgets schedule_templates_;
     QPushButton* add_position_button_ = nullptr;
     QPushButton* edit_position_button_ = nullptr;
     QPushButton* remove_position_button_ = nullptr;
@@ -156,6 +185,7 @@ private:
     QComboBox* timesheet_month_combo_ = nullptr;
     QSpinBox* timesheet_year_spin_ = nullptr;
     QPushButton* timesheet_build_button_ = nullptr;
+    QPushButton* timesheet_fill_button_ = nullptr;
     QPushButton* timesheet_save_button_ = nullptr;
 
     QLabel* calculation_org_label_ = nullptr;

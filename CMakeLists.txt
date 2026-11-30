@@ -12,6 +12,7 @@ add_library(mk_core STATIC
     core/src/types.cpp
     core/src/formula.cpp
     core/src/calendar.cpp
+    core/src/schedule_template.cpp
     core/src/slicing.cpp
     core/src/time_derive.cpp
     core/src/dependency_graph.cpp
@@ -135,6 +136,7 @@ add_executable(core_tests
     core/tests/formula_tests.cpp
     core/tests/model_tests.cpp
     core/tests/calendar_tests.cpp
+    core/tests/schedule_template_tests.cpp
     core/tests/slicing_tests.cpp
     core/tests/time_derive_tests.cpp
     core/tests/dependency_graph_tests.cpp
@@ -156,6 +158,8 @@ add_executable(storage_tests
     storage/tests/org_details_tests.cpp
     storage/tests/employee_list_tests.cpp
     storage/tests/employee_operations_tests.cpp
+    storage/tests/references_crud_tests.cpp
+    storage/tests/schedule_template_tests.cpp
     storage/tests/timesheet_tests.cpp
     storage/tests/payroll_service_tests.cpp
 )
@@ -199,19 +203,30 @@ endif()
 
 add_executable(mk_app
     gui/src/main.cpp
+    gui/src/app_icon.cpp
     gui/src/app_theme.cpp
     gui/src/main_window.cpp
     gui/src/navigation_sidebar.cpp
     gui/src/section_page.cpp
+    gui/src/ui_helpers.cpp
     gui/src/workspace_tabs.cpp
+    gui/src/dialogs/employee_dialogs.cpp
+    gui/src/dialogs/reference_dialogs.cpp
+    gui/src/pages/calculation_page.cpp
+    gui/src/pages/employees_page.cpp
+    gui/src/pages/organization_page.cpp
+    gui/src/pages/references_page.cpp
+    gui/src/pages/timesheet_page.cpp
     gui/include/app_theme.hpp
     gui/include/main_window.hpp
     gui/include/navigation_sidebar.hpp
     gui/include/section_page.hpp
     gui/include/workspace_tabs.hpp
+    gui/src/dialogs/dialogs.hpp
+    gui/src/ui_helpers.hpp
 )
 
-target_include_directories(mk_app PRIVATE gui/include)
+target_include_directories(mk_app PRIVATE gui/include gui/src)
 target_link_libraries(mk_app PRIVATE
     mk_storage
     mk_core

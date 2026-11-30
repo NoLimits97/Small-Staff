@@ -317,3 +317,97 @@ TEST(timesheet_model_handles_empty_employee_list) {
     REQUIRE(!model.has_unsaved_changes());
     REQUIRE(model.pending_changes().empty());
 }
+
+TEST(timesheet_model_fills_working_days_from_schedule) {
+    mk::gui::TimesheetTableModel model;
+    model.set_data(
+        2026,
+        1,
+        {source(1, "Иванов Иван")},
+        {five_day_schedule()},
+        {});
+
+    REQUIRE_EQUAL(model.fill_by_schedule(), 22);
+    REQUIRE(model.has_unsaved_changes());
+
+    const QModelIndex monday =
+        model.index(0, model.day_column(5));
+    REQUIRE_EQUAL(monday.data().toString(), QStringLiteral("8:00"));
+
+    const QModelIndex saturday =
+        model.index(0, model.day_column(3));
+    REQUIRE_EQUAL(saturday.data().toString(), QStringLiteral("В"));
+
+    const auto changes = model.pending_changes();
+    REQUIRE_EQUAL(changes.size(), std::size_t{22});
+    for (const mk::gui::TimesheetPendingChange& change : changes) {
+        REQUIRE_EQUAL(change.worked_minutes, int32_t{480});
+        REQUIRE_EQUAL(change.time_fact_id, int64_t{0});
+    }
+
+    REQUIRE_EQUAL(model.fill_by_schedule(), 0);
+    REQUIRE_EQUAL(model.pending_changes().size(), std::size_t{22});
+}
+
+TEST(timesheet_model_fill_keeps_entered_hours) {
+    const std::vector<mk::TimeFact> facts = {
+        fact(1, 2026, 1, 5, 240)};
+
+    mk::gui::TimesheetTableModel model;
+    model.set_data(
+        2026,
+        1,
+        {source(1, "Иванов Иван", facts)},
+        {five_day_schedule()},
+        {});
+
+    REQUIRE_EQUAL(model.fill_by_schedule(), 21);
+
+    const QModelIndex monday =
+        model.index(0, model.day_column(5));
+    REQUIRE_EQUAL(monday.data().toString(), QStringLiteral("4:00"));
+
+    const auto changes = model.pending_changes();
+    REQUIRE_EQUAL(changes.size(), std::size_t{21});
+    for (const mk::gui::TimesheetPendingChange& change : changes) {
+        REQUIRE_EQUAL(change.worked_minutes, int32_t{480});
+    }
+}
+
+TEST(timesheet_model_fill_skips_missing_schedule) {
+    mk::gui::TimesheetEmployeeSource employee_source =
+        source(1, "Иванов Иван");
+    employee_source.employee.work_schedule_id = 99;
+
+    mk::gui::TimesheetTableModel model;
+    model.set_data(
+        2026,
+        1,
+        {employee_source},
+        {five_day_schedule()},
+        {});
+
+    REQUIRE_EQUAL(model.fill_by_schedule(), 0);
+    REQUIRE(!model.has_unsaved_changes());
+    REQUIRE(model.pending_changes().empty());
+}
+
+TEST(timesheet_model_fill_respects_absence_days) {
+    const std::vector<mk::TimeFact> facts = {
+        fact(1, 2026, 1, 5, 0, 1)};
+    const std::vector<mk::AbsenceKind> kinds = {
+        {1, "sick", "Больничный", true}};
+
+    mk::gui::TimesheetTableModel model;
+    model.set_data(
+        2026,
+        1,
+        {source(1, "Иванов Иван", facts)},
+        {five_day_schedule()},
+        kinds);
+
+    REQUIRE_EQUAL(model.fill_by_schedule(), 21);
+    REQUIRE_EQUAL(
+        model.index(0, model.day_column(5)).data().toString(),
+        QStringLiteral("sick"));
+}

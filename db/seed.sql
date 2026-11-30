@@ -14,6 +14,22 @@ INSERT OR IGNORE INTO WorkSchedule(
     id, name, kind, normative_minutes_per_day, shift_cycle, anchor_date)
 VALUES (1, 'FiveDay', 1, 480, '', NULL);
 
+INSERT OR IGNORE INTO ScheduleTemplate(
+    id, name, kind, start_minutes, end_minutes, break_minutes, shift_cycle)
+VALUES (1, 'Пятидневка 5/2, 8:00', 1, 540, 1080, 60, '');
+
+INSERT OR IGNORE INTO ScheduleTemplate(
+    id, name, kind, start_minutes, end_minutes, break_minutes, shift_cycle)
+VALUES (2, 'Пятидневка 5/2, 7:12', 1, 540, 1032, 60, '');
+
+INSERT OR IGNORE INTO ScheduleTemplate(
+    id, name, kind, start_minutes, end_minutes, break_minutes, shift_cycle)
+VALUES (3, 'Сменный 2/2, 12:00', 2, 480, 1260, 60, 'WWRR');
+
+INSERT OR IGNORE INTO ScheduleTemplate(
+    id, name, kind, start_minutes, end_minutes, break_minutes, shift_cycle)
+VALUES (4, 'Сменный 3/3, 8:00', 2, 540, 1080, 60, 'WWWRRR');
+
 INSERT OR IGNORE INTO AbsenceKind(id, code, name, paid)
 VALUES (1, 'sick', 'Больничный', 1);
 

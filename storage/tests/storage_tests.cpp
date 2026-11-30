@@ -211,6 +211,7 @@ TEST(storage_schema_seed_and_foreign_keys) {
         "PayrollPreset",
         "PayrollPresetItem",
         "Position",
+        "ScheduleTemplate",
         "TerminationReason",
         "TimeFact",
         "WorkSchedule"

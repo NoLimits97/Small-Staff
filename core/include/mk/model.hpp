@@ -88,6 +88,21 @@ struct WorkSchedule {
     std::optional<Date> anchor_date;
 };
 
+/*
+ * Шаблон графика: описание рабочего дня (начало, конец, обед) и
+ * чередование рабочих и выходных дней. График создаётся на его основе,
+ * добавляя только опорную дату сменного цикла.
+ */
+struct ScheduleTemplate {
+    int64_t id = 0;
+    std::string name;
+    ScheduleKind kind = ScheduleKind::FiveDay;
+    int32_t start_minutes = 9 * 60;
+    int32_t end_minutes = 18 * 60;
+    int32_t break_minutes = 60;
+    std::string shift_cycle;
+};
+
 struct AbsenceKind {
     int64_t id = 0;
     std::string code;

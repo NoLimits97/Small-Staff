@@ -511,6 +511,45 @@ void TimesheetTableModel::clear() {
     set_data(year_, month_, {}, {}, {});
 }
 
+int TimesheetTableModel::fill_by_schedule() {
+    if (rows_.empty() || days_ == 0) {
+        return 0;
+    }
+
+    int filled = 0;
+    for (TimesheetEmployeeRow& row : rows_) {
+        if (!row.schedule_available) {
+            continue;
+        }
+        for (TimesheetDayCell& cell : row.days) {
+            if (!cell.working_day || cell.multiple_facts) {
+                continue;
+            }
+            if (cell.has_fact || cell.edited) {
+                continue;
+            }
+            if (cell.normative_minutes <= 0) {
+                continue;
+            }
+
+            cell.worked_minutes = cell.normative_minutes;
+            cell.has_fact = true;
+            cell.edited = true;
+            cell.absence_minutes = 0;
+            ++filled;
+        }
+    }
+
+    if (filled > 0) {
+        emit dataChanged(
+            index(0, 0),
+            index(rowCount() - 1, columnCount() - 1),
+            {Qt::DisplayRole, Qt::EditRole, Qt::ToolTipRole,
+             Qt::BackgroundRole});
+    }
+    return filled;
+}
+
 int32_t TimesheetTableModel::year() const {
     return year_;
 }

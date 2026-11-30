@@ -20,6 +20,11 @@ std::vector<Org> list_orgs(Database&);
 
 std::vector<Department> list_departments(Database&, int64_t org_id);
 
+int64_t create_department(Database&, const Department&);
+std::optional<Department> read_department(Database&, int64_t);
+void update_department(Database&, const Department&);
+void delete_department(Database&, int64_t);
+
 int64_t create_position(Database&, const Position&);
 std::optional<Position> read_position(Database&, int64_t);
 void update_position(Database&, const Position&);
@@ -28,11 +33,22 @@ std::vector<Position> list_positions(Database&);
 
 std::vector<EmploymentKind> list_employment_kinds(Database&);
 
+int64_t create_employment_kind(Database&, const EmploymentKind&);
+std::optional<EmploymentKind> read_employment_kind(Database&, int64_t);
+void update_employment_kind(Database&, const EmploymentKind&);
+void delete_employment_kind(Database&, int64_t);
+
 int64_t create_work_schedule(Database&, const WorkSchedule&);
 std::optional<WorkSchedule> read_work_schedule(Database&, int64_t);
 void update_work_schedule(Database&, const WorkSchedule&);
 void delete_work_schedule(Database&, int64_t);
 std::vector<WorkSchedule> list_work_schedules(Database&);
+
+int64_t create_schedule_template(Database&, const ScheduleTemplate&);
+std::optional<ScheduleTemplate> read_schedule_template(Database&, int64_t);
+void update_schedule_template(Database&, const ScheduleTemplate&);
+void delete_schedule_template(Database&, int64_t);
+std::vector<ScheduleTemplate> list_schedule_templates(Database&);
 
 int64_t create_employee(Database&, const Employee&);
 std::optional<Employee> read_employee(Database&, int64_t);
@@ -97,6 +113,11 @@ std::vector<TimeFact> list_time_facts(
     Database&, int64_t employee_id, Date from, Date to);
 
 std::vector<AbsenceKind> list_absence_kinds(Database&);
+
+int64_t create_absence_kind(Database&, const AbsenceKind&);
+std::optional<AbsenceKind> read_absence_kind(Database&, int64_t);
+void update_absence_kind(Database&, const AbsenceKind&);
+void delete_absence_kind(Database&, int64_t);
 std::vector<CalcItem> list_calc_items(Database&);
 std::vector<PayrollPreset> list_payroll_presets(Database&);
 std::vector<WorkSchedule> list_work_schedules(Database&, int64_t org_id);

@@ -1,6 +1,7 @@
 #include "mk/repositories.hpp"
 
 #include "mk/calendar.hpp"
+#include "mk/schedule_template.hpp"
 
 #include <QJsonArray>
 #include <QJsonDocument>
@@ -86,6 +87,14 @@ Position position_from(QSqlQuery& query) {
     return {
         query.value(0).toLongLong(),
         text(query, 1).toStdString()
+    };
+}
+
+Department department_from(QSqlQuery& query) {
+    return {
+        query.value(0).toLongLong(),
+        query.value(1).toLongLong(),
+        text(query, 2).toStdString()
     };
 }
 
@@ -298,6 +307,58 @@ std::vector<Department> list_departments(
     return result;
 }
 
+int64_t create_department(
+    Database& database,
+    const Department& value) {
+    if (value.name.empty()) {
+        throw std::invalid_argument("department name is empty");
+    }
+    QSqlQuery query(database.sql());
+    query.prepare(
+        "INSERT INTO Department(org_id,name) VALUES(?,?)");
+    query.addBindValue(value.org_id);
+    query.addBindValue(QString::fromStdString(value.name));
+    check(query);
+    return id(query);
+}
+
+std::optional<Department> read_department(
+    Database& database,
+    int64_t value) {
+    QSqlQuery query(database.sql());
+    query.prepare(
+        "SELECT id,org_id,name FROM Department WHERE id=?");
+    query.addBindValue(value);
+    check(query);
+    return query.next()
+        ? std::optional<Department>(department_from(query))
+        : std::nullopt;
+}
+
+void update_department(
+    Database& database,
+    const Department& value) {
+    if (value.name.empty()) {
+        throw std::invalid_argument("department name is empty");
+    }
+    QSqlQuery query(database.sql());
+    query.prepare(
+        "UPDATE Department SET org_id=?,name=? WHERE id=?");
+    query.addBindValue(value.org_id);
+    query.addBindValue(QString::fromStdString(value.name));
+    query.addBindValue(value.id);
+    check(query);
+    require_affected(query, "department not found");
+}
+
+void delete_department(Database& database, int64_t value) {
+    QSqlQuery query(database.sql());
+    query.prepare("DELETE FROM Department WHERE id=?");
+    query.addBindValue(value);
+    check(query);
+    require_affected(query, "department not found");
+}
+
 int64_t create_position(
     Database& database,
     const Position& value) {
@@ -366,6 +427,74 @@ std::vector<EmploymentKind> list_employment_kinds(
         });
     }
     return result;
+}
+
+namespace {
+
+std::string require_code(const std::string& code) {
+    if (code.empty()) {
+        throw std::invalid_argument("code is empty");
+    }
+    return code;
+}
+
+}
+
+int64_t create_employment_kind(
+    Database& database,
+    const EmploymentKind& value) {
+    require_code(value.code);
+    if (value.name.empty()) {
+        throw std::invalid_argument("employment kind name is empty");
+    }
+    QSqlQuery query(database.sql());
+    query.prepare(
+        "INSERT INTO EmploymentKind(code,name) VALUES(?,?)");
+    query.addBindValue(QString::fromStdString(value.code));
+    query.addBindValue(QString::fromStdString(value.name));
+    check(query);
+    return id(query);
+}
+
+std::optional<EmploymentKind> read_employment_kind(
+    Database& database,
+    int64_t value) {
+    QSqlQuery query(database.sql());
+    query.prepare(
+        "SELECT id,code,name FROM EmploymentKind WHERE id=?");
+    query.addBindValue(value);
+    check(query);
+    return query.next()
+        ? std::optional<EmploymentKind>({
+            query.value(0).toLongLong(),
+            text(query, 1).toStdString(),
+            text(query, 2).toStdString()})
+        : std::nullopt;
+}
+
+void update_employment_kind(
+    Database& database,
+    const EmploymentKind& value) {
+    require_code(value.code);
+    if (value.name.empty()) {
+        throw std::invalid_argument("employment kind name is empty");
+    }
+    QSqlQuery query(database.sql());
+    query.prepare(
+        "UPDATE EmploymentKind SET code=?,name=? WHERE id=?");
+    query.addBindValue(QString::fromStdString(value.code));
+    query.addBindValue(QString::fromStdString(value.name));
+    query.addBindValue(value.id);
+    check(query);
+    require_affected(query, "employment kind not found");
+}
+
+void delete_employment_kind(Database& database, int64_t value) {
+    QSqlQuery query(database.sql());
+    query.prepare("DELETE FROM EmploymentKind WHERE id=?");
+    query.addBindValue(value);
+    check(query);
+    require_affected(query, "employment kind not found");
 }
 
 int64_t create_work_schedule(
@@ -450,6 +579,134 @@ std::vector<WorkSchedule> list_work_schedules(
     Database& database,
     int64_t) {
     return list_work_schedules(database);
+}
+
+namespace {
+
+void ensure_schedule_template_table(Database& database) {
+    QSqlQuery query(database.sql());
+    query.prepare(
+        "CREATE TABLE IF NOT EXISTS ScheduleTemplate ("
+        "id INTEGER PRIMARY KEY AUTOINCREMENT,"
+        "name TEXT NOT NULL,"
+        "kind INTEGER NOT NULL,"
+        "start_minutes INTEGER NOT NULL,"
+        "end_minutes INTEGER NOT NULL,"
+        "break_minutes INTEGER NOT NULL,"
+        "shift_cycle TEXT NOT NULL DEFAULT '')");
+    check(query);
+}
+
+ScheduleTemplate schedule_template_from(QSqlQuery& query) {
+    ScheduleTemplate result;
+    result.id = query.value(0).toLongLong();
+    result.name = text(query, 1).toStdString();
+    result.kind =
+        static_cast<ScheduleKind>(query.value(2).toInt());
+    result.start_minutes = query.value(3).toInt();
+    result.end_minutes = query.value(4).toInt();
+    result.break_minutes = query.value(5).toInt();
+    result.shift_cycle = text(query, 6).toStdString();
+    return result;
+}
+
+const char* const kScheduleTemplateSelect =
+    "SELECT id,name,kind,start_minutes,end_minutes,"
+    "break_minutes,shift_cycle FROM ScheduleTemplate";
+
+void require_template_name(const ScheduleTemplate& value) {
+    if (value.name.empty()) {
+        throw std::invalid_argument(
+            "schedule template name is empty");
+    }
+}
+
+}
+
+int64_t create_schedule_template(
+    Database& database,
+    const ScheduleTemplate& value) {
+    require_template_name(value);
+    validate_schedule_template(value);
+    ensure_schedule_template_table(database);
+
+    QSqlQuery query(database.sql());
+    query.prepare(
+        "INSERT INTO ScheduleTemplate("
+        "name,kind,start_minutes,end_minutes,"
+        "break_minutes,shift_cycle) VALUES(?,?,?,?,?,?)");
+    query.addBindValue(QString::fromStdString(value.name));
+    query.addBindValue(static_cast<int>(value.kind));
+    query.addBindValue(value.start_minutes);
+    query.addBindValue(value.end_minutes);
+    query.addBindValue(value.break_minutes);
+    query.addBindValue(
+        QString::fromStdString(value.shift_cycle));
+    check(query);
+    return id(query);
+}
+
+std::optional<ScheduleTemplate> read_schedule_template(
+    Database& database,
+    int64_t value) {
+    ensure_schedule_template_table(database);
+
+    QSqlQuery query(database.sql());
+    query.prepare(
+        QString::fromLatin1(kScheduleTemplateSelect) +
+        " WHERE id=?");
+    query.addBindValue(value);
+    check(query);
+    return query.next()
+        ? std::optional<ScheduleTemplate>(
+            schedule_template_from(query))
+        : std::nullopt;
+}
+
+void update_schedule_template(
+    Database& database,
+    const ScheduleTemplate& value) {
+    require_template_name(value);
+    validate_schedule_template(value);
+    ensure_schedule_template_table(database);
+
+    QSqlQuery query(database.sql());
+    query.prepare(
+        "UPDATE ScheduleTemplate SET name=?,kind=?,"
+        "start_minutes=?,end_minutes=?,break_minutes=?,"
+        "shift_cycle=? WHERE id=?");
+    query.addBindValue(QString::fromStdString(value.name));
+    query.addBindValue(static_cast<int>(value.kind));
+    query.addBindValue(value.start_minutes);
+    query.addBindValue(value.end_minutes);
+    query.addBindValue(value.break_minutes);
+    query.addBindValue(
+        QString::fromStdString(value.shift_cycle));
+    query.addBindValue(value.id);
+    check(query);
+    require_affected(query, "schedule template not found");
+}
+
+void delete_schedule_template(
+    Database& database,
+    int64_t value) {
+    ensure_schedule_template_table(database);
+
+    QSqlQuery query(database.sql());
+    query.prepare("DELETE FROM ScheduleTemplate WHERE id=?");
+    query.addBindValue(value);
+    check(query);
+    require_affected(query, "schedule template not found");
+}
+
+std::vector<ScheduleTemplate> list_schedule_templates(
+    Database& database) {
+    ensure_schedule_template_table(database);
+    return query_list<ScheduleTemplate>(
+        database,
+        QString::fromLatin1(kScheduleTemplateSelect) +
+            " ORDER BY id",
+        schedule_template_from);
 }
 
 int64_t create_employee(
@@ -1047,6 +1304,66 @@ std::vector<AbsenceKind> list_absence_kinds(
         });
     }
     return result;
+}
+
+int64_t create_absence_kind(
+    Database& database,
+    const AbsenceKind& value) {
+    require_code(value.code);
+    if (value.name.empty()) {
+        throw std::invalid_argument("absence kind name is empty");
+    }
+    QSqlQuery query(database.sql());
+    query.prepare(
+        "INSERT INTO AbsenceKind(code,name,paid) VALUES(?,?,?)");
+    query.addBindValue(QString::fromStdString(value.code));
+    query.addBindValue(QString::fromStdString(value.name));
+    query.addBindValue(value.paid ? 1 : 0);
+    check(query);
+    return id(query);
+}
+
+std::optional<AbsenceKind> read_absence_kind(
+    Database& database,
+    int64_t value) {
+    QSqlQuery query(database.sql());
+    query.prepare(
+        "SELECT id,code,name,paid FROM AbsenceKind WHERE id=?");
+    query.addBindValue(value);
+    check(query);
+    return query.next()
+        ? std::optional<AbsenceKind>({
+            query.value(0).toLongLong(),
+            text(query, 1).toStdString(),
+            text(query, 2).toStdString(),
+            query.value(3).toBool()})
+        : std::nullopt;
+}
+
+void update_absence_kind(
+    Database& database,
+    const AbsenceKind& value) {
+    require_code(value.code);
+    if (value.name.empty()) {
+        throw std::invalid_argument("absence kind name is empty");
+    }
+    QSqlQuery query(database.sql());
+    query.prepare(
+        "UPDATE AbsenceKind SET code=?,name=?,paid=? WHERE id=?");
+    query.addBindValue(QString::fromStdString(value.code));
+    query.addBindValue(QString::fromStdString(value.name));
+    query.addBindValue(value.paid ? 1 : 0);
+    query.addBindValue(value.id);
+    check(query);
+    require_affected(query, "absence kind not found");
+}
+
+void delete_absence_kind(Database& database, int64_t value) {
+    QSqlQuery query(database.sql());
+    query.prepare("DELETE FROM AbsenceKind WHERE id=?");
+    query.addBindValue(value);
+    check(query);
+    require_affected(query, "absence kind not found");
 }
 
 std::vector<CalcItem> list_calc_items(

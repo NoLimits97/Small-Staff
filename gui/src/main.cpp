@@ -1,3 +1,4 @@
+#include "app_icon.hpp"
 #include "app_theme.hpp"
 #include "main_window.hpp"
 
@@ -20,6 +21,7 @@ int main(int argc, char* argv[]) {
         QApplication::setStyle(QStringLiteral("Fusion"));
     }
 
+    QApplication::setWindowIcon(mk::gui::make_app_icon());
     mk::gui::apply_app_theme();
 
     mk::gui::MainWindow window;

@@ -95,6 +95,12 @@ public:
         const std::vector<AbsenceKind>& absence_kinds);
     void clear();
 
+    /*
+     * Заполняет рабочие дни нормой из графика, не трогая дни с уже
+     * введёнными часами. Возвращает число заполненных ячеек.
+     */
+    int fill_by_schedule();
+
     int32_t year() const;
     int32_t month() const;
     int day_count() const;

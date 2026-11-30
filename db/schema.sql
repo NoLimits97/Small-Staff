@@ -31,6 +31,16 @@ CREATE TABLE IF NOT EXISTS WorkSchedule (
     anchor_date INTEGER
 );
 
+CREATE TABLE IF NOT EXISTS ScheduleTemplate (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    name TEXT NOT NULL,
+    kind INTEGER NOT NULL,
+    start_minutes INTEGER NOT NULL,
+    end_minutes INTEGER NOT NULL,
+    break_minutes INTEGER NOT NULL,
+    shift_cycle TEXT NOT NULL DEFAULT ''
+);
+
 CREATE TABLE IF NOT EXISTS AbsenceKind (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     code TEXT NOT NULL UNIQUE,

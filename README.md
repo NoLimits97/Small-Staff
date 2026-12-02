@@ -25,3 +25,6 @@
 ```bash
 cmake -S . -B build -DCMAKE_PREFIX_PATH=C:/Qt/6.11.0/msvc2022_64
 cmake --build build --config Release --target mk_app
+
+Что сделать:
+- Исправь GUI с заполнением графика по шаблону. Создание шаблона в справочнике, его выбор в при заполнении.
